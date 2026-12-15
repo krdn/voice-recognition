@@ -4,6 +4,7 @@ set -e
 
 REMOTE_HOST="gon@192.168.0.5"
 REMOTE_DIR="/home/gon/projects/ai/voice-recognition"
+IMAGE_PIN_OVERRIDE="/home/gon/operations/docker-fix-20260919/voice-image-pin.yml"
 
 echo "=== Voice Recognition Service 배포 ==="
 
@@ -32,25 +33,30 @@ ssh $REMOTE_HOST "
 # 4. uploads 디렉토리 생성
 ssh $REMOTE_HOST "mkdir -p $REMOTE_DIR/uploads"
 
-# 5. Docker Compose 빌드 + 배포 (GPU 서비스 제외)
+# 5. Docker Compose 빌드 + 배포 (GPU 서비스 제외, 운영 digest 핀 override 자동 병용)
 echo "[4/6] DB + Redis + API + Frontend 빌드 및 배포..."
 ssh $REMOTE_HOST "
     cd $REMOTE_DIR
-    docker compose up -d --build voice-postgres voice-redis voice-api voice-frontend
+    COMPOSE_ARGS='-f docker-compose.yml'
+    if [ -f $IMAGE_PIN_OVERRIDE ]; then
+        COMPOSE_ARGS=\"\$COMPOSE_ARGS -f $IMAGE_PIN_OVERRIDE\"
+    fi
+    docker compose \$COMPOSE_ARGS up -d --build voice-postgres voice-redis voice-api voice-frontend
 "
 
 # 6. 헬스체크
 echo "[5/6] 헬스체크 대기 (10초)..."
 sleep 10
-ssh $REMOTE_HOST "curl -sf http://localhost:8200/health || echo 'API 헬스체크 실패'"
+ssh $REMOTE_HOST "curl -sf http://127.0.0.1:8200/health || echo 'API 헬스체크 실패'"
 
 echo "[6/6] 배포 완료!"
 echo ""
 echo "=== 서비스 URL ==="
-echo "API:      http://192.168.0.5:8200"
-echo "Frontend: http://192.168.0.5:3200"
+echo "Public:   https://voice.krdn.kr"
+echo "API:      http://127.0.0.1:8200 (호스트 루프백 전용)"
+echo "Frontend: http://127.0.0.1:3200 (호스트 루프백 전용)"
 echo ""
 echo "=== GPU 서비스 (별도 실행 필요) ==="
+echo "소유권 정렬(최초 1회): sudo chown -R 10001:10001 $REMOTE_DIR/uploads"
 echo "NVIDIA Container Toolkit 설치 후:"
-echo "  ssh $REMOTE_HOST 'cd $REMOTE_DIR && docker compose up -d voice-ollama voice-worker'"
-echo "  ssh $REMOTE_HOST 'docker exec voice-ollama ollama pull llama3.2'"
+echo "  ssh $REMOTE_HOST 'cd $REMOTE_DIR && docker compose -f docker-compose.yml -f $IMAGE_PIN_OVERRIDE up -d --build voice-worker'"

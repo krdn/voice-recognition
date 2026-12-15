@@ -1,0 +1,64 @@
+# Git / CI
+.git
+.git/
+**/.git
+.github/
+.gitignore
+
+# 환경변수 및 시크릿 (예시 파일 제외)
+.env
+.env*
+**/.env
+**/.env*
+!.env.example
+!**/.env.example
+*.pem
+**/*.pem
+*.key
+**/*.key
+
+# DB 덤프 / SQL / 백업 / 로그
+*.sql
+**/*.sql
+*.dump
+**/*.dump
+*.bak
+**/*.bak
+*.tmp
+**/*.tmp
+*.log
+**/*.log
+logs/
+**/logs/
+
+# 업로드 데이터 및 문서
+uploads/
+**/uploads/
+docs/
+
+# Python 캐시 / 테스트 / 가상환경
+__pycache__/
+**/__pycache__/
+*.py[cod]
+**/*.py[cod]
+.venv/
+**/.venv/
+venv/
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+tests/
+**/tests/
+*.egg-info/
+**/*.egg-info/
+
+# Node.js / Next.js 빌드 캐시
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+out/
+.turbo/

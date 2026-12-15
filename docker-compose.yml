@@ -3,15 +3,20 @@ services:
     image: postgres:16-alpine
     container_name: voice-postgres
     restart: unless-stopped
+    user: postgres
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-voice_recognition}
       POSTGRES_USER: ${POSTGRES_USER:-voice}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-voice_secret}
     ports:
-      - "${POSTGRES_PORT:-5437}:5432"
+      - "127.0.0.1:5437:5432"
     volumes:
       - voice_postgres_data:/var/lib/postgresql/data
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-voice}"]
       interval: 5s
@@ -22,8 +27,11 @@ services:
     image: redis:7-alpine
     container_name: voice-redis
     restart: unless-stopped
-    ports:
-      - "${REDIS_PORT:-6382}:6379"
+    user: redis
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     volumes:
       - voice_redis_data:/data
     healthcheck:
@@ -38,13 +46,19 @@ services:
       dockerfile: Dockerfile
     container_name: voice-api
     restart: unless-stopped
+    user: "10001:10001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "8200:8000"
+      - "127.0.0.1:8200:8000"
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-voice}:${POSTGRES_PASSWORD:-voice_secret}@voice-postgres:5432/${POSTGRES_DB:-voice_recognition}
       REDIS_URL: redis://voice-redis:6379/0
       UPLOAD_DIR: /app/uploads
       SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}
+      SERVICE_API_KEY: ${SERVICE_API_KEY:-}
     volumes:
       - ./uploads:/app/uploads
     depends_on:
@@ -59,17 +73,26 @@ services:
       dockerfile: Dockerfile
     container_name: voice-worker
     restart: unless-stopped
+    user: "10001:10001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-voice}:${POSTGRES_PASSWORD:-voice_secret}@voice-postgres:5432/${POSTGRES_DB:-voice_recognition}
       REDIS_URL: redis://voice-redis:6379/0
       UPLOAD_DIR: /app/uploads
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
-      HF_TOKEN: ${HF_TOKEN}
+      HF_TOKEN: ${HF_TOKEN:-}
+      HOME: /home/appuser
+      XDG_CACHE_HOME: /home/appuser/.cache
+      HF_HOME: /home/appuser/.cache/huggingface
+      TORCH_HOME: /home/appuser/.cache/torch
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./uploads:/app/uploads
-      - whisperx_cache:/root/.cache
+      - whisperx_cache:/home/appuser/.cache
     depends_on:
       voice-postgres:
         condition: service_healthy
@@ -89,8 +112,13 @@ services:
       dockerfile: Dockerfile
     container_name: voice-frontend
     restart: unless-stopped
+    user: "10001:10001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "3200:3000"
+      - "127.0.0.1:3200:3000"
     environment:
       INTERNAL_API_URL: http://voice-api:8000
     depends_on:
