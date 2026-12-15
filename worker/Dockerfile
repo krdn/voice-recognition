@@ -1,6 +1,7 @@
 FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
 # 시스템 패키지 설치
@@ -31,6 +32,19 @@ RUN pip install --no-cache-dir \
     httpx>=0.27.0 \
     pydantic-settings>=2.0.0
 
-COPY . .
+# 비루트 실행 계정 및 모델 캐시 디렉토리 구성 (UID/GID 10001)
+ENV HOME=/home/appuser \
+    XDG_CACHE_HOME=/home/appuser/.cache \
+    HF_HOME=/home/appuser/.cache/huggingface \
+    TORCH_HOME=/home/appuser/.cache/torch
+
+RUN groupadd --gid 10001 appgroup \
+    && useradd --uid 10001 --gid 10001 --create-home --home-dir /home/appuser --shell /usr/sbin/nologin appuser \
+    && mkdir -p /home/appuser/.cache/huggingface /home/appuser/.cache/torch /app/uploads \
+    && chown -R 10001:10001 /home/appuser /app
+
+COPY --chown=10001:10001 . .
+
+USER 10001:10001
 
 CMD ["python3", "-m", "app.main"]

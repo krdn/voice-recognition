@@ -1,4 +1,44 @@
-node_modules/
-.next/
+# Git
+.git
+.git/
+**/.git
+.gitignore
+
+# 환경변수 및 시크릿 (예시 파일 제외)
 .env
-.env.local
+.env*
+**/.env
+**/.env*
+!.env.example
+!**/.env.example
+*.pem
+**/*.pem
+*.key
+**/*.key
+
+# DB 덤프 / SQL / 백업 / 로그
+*.sql
+**/*.sql
+*.dump
+**/*.dump
+*.bak
+**/*.bak
+*.tmp
+**/*.tmp
+*.log
+**/*.log
+logs/
+**/logs/
+
+# 업로드 데이터
+uploads/
+**/uploads/
+
+# Node.js / Next.js 빌드 캐시
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+out/
+.turbo/
+coverage/
