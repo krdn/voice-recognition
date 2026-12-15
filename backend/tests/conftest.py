@@ -27,9 +27,9 @@ async def _setup_tables():
     await test_engine.dispose()
 
 
-@pytest_asyncio.fixture(autouse=True)
+@pytest_asyncio.fixture
 async def _clean_tables(_setup_tables):
-    """각 테스트 후 데이터 초기화"""
+    """DB를 사용하는 통합 테스트 종료 후 데이터 초기화 (정적/오프라인 테스트와 분리)"""
     yield
     async with test_engine.begin() as conn:
         for table in reversed(Base.metadata.sorted_tables):
@@ -37,7 +37,7 @@ async def _clean_tables(_setup_tables):
 
 
 @pytest_asyncio.fixture
-async def client():
+async def client(_clean_tables):
     """API 클라이언트 - 각 요청마다 새 DB 세션 사용"""
     from app.core.database import get_db
     from app.main import app
@@ -55,7 +55,7 @@ async def client():
 
 
 @pytest_asyncio.fixture
-async def test_user():
+async def test_user(_clean_tables):
     """테스트용 사용자를 DB에 직접 생성"""
     user_id = uuid.uuid4()
     async with TestSessionFactory() as session:

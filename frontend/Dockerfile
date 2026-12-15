@@ -16,16 +16,15 @@ ENV NODE_ENV=production \
     HOSTNAME="0.0.0.0" \
     HOME=/home/nextjs
 
-# 비루트 실행 계정 생성 (UID/GID 10001, nextjs:nodejs)
+# 비루트 실행 계정 및 캐시 디렉터리 생성 (UID/GID 10001, nextjs:nodejs)
 RUN addgroup -S -g 10001 nodejs \
-    && adduser -S -u 10001 -G nodejs -h /home/nextjs nextjs
+    && adduser -S -u 10001 -G nodejs -h /home/nextjs nextjs \
+    && mkdir -p /app/.next/cache /home/nextjs \
+    && chown -R 10001:10001 /app /home/nextjs
 
 COPY --from=builder --chown=10001:10001 /app/.next/standalone ./
 COPY --from=builder --chown=10001:10001 /app/.next/static ./.next/static
 COPY --from=builder --chown=10001:10001 /app/public ./public
-
-RUN mkdir -p /app/.next/cache /home/nextjs \
-    && chown -R 10001:10001 /app /home/nextjs
 
 EXPOSE 3000
 

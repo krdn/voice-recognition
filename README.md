@@ -98,9 +98,8 @@ cp .env.example .env
 | `POSTGRES_DB` | `voice_recognition` | DB 이름 |
 | `POSTGRES_USER` | `voice` | DB 사용자 |
 | `POSTGRES_PASSWORD` | `voice_secret` | DB 비밀번호 |
-| `POSTGRES_PORT` | `5437` | PostgreSQL 외부 포트 |
-| `REDIS_PORT` | `6382` | Redis 외부 포트 |
 | `SECRET_KEY` | `dev-secret-key...` | JWT 서명 키 |
+| `SERVICE_API_KEY` | - | 서비스 간 통신용 API 키 (`X-Service-Key`) |
 | `OLLAMA_URL` | `http://host.docker.internal:11434` | Ollama API URL |
 | `HF_TOKEN` | - | HuggingFace 토큰 (화자 분리용) |
 
@@ -206,13 +205,13 @@ print(analysis["summary"])
 
 ## 포트 구성
 
-| 서비스 | 포트 | 설명 |
-|--------|------|------|
-| voice-frontend | 3200 | Next.js 프론트엔드 |
-| voice-api | 8200 | FastAPI 백엔드 |
-| voice-postgres | 5437 | PostgreSQL 16 |
-| voice-redis | 6382 | Redis 7 |
-| Ollama (호스트) | 11434 | LLM 서비스 |
+| 서비스 | 호스트 바인딩 | 컨테이너 포트 | 설명 |
+|--------|---------------|---------------|------|
+| voice-frontend | `127.0.0.1:3200` | `3000` | Next.js 프론트엔드 (루프백 전용, Nginx 프록시 연동) |
+| voice-api | `127.0.0.1:8200` | `8000` | FastAPI 백엔드 (루프백 전용, Nginx 프록시 연동) |
+| voice-postgres | `127.0.0.1:5437` | `5432` | PostgreSQL 16 (루프백 전용) |
+| voice-redis | 미노출 (내부망 전용) | `6379` | Redis 7 (Docker 내부 네트워크 전용) |
+| Ollama (호스트) | `11434` | - | LLM 서비스 |
 
 ## 알려진 이슈
 

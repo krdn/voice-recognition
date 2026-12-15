@@ -40,10 +40,10 @@ ENV HOME=/home/appuser \
 
 RUN groupadd --gid 10001 appgroup \
     && useradd --uid 10001 --gid 10001 --create-home --home-dir /home/appuser --shell /usr/sbin/nologin appuser \
-    && mkdir -p /home/appuser/.cache/huggingface /home/appuser/.cache/torch /app/uploads
+    && mkdir -p /home/appuser/.cache/huggingface /home/appuser/.cache/torch /app/uploads \
+    && chown -R 10001:10001 /home/appuser /app
 
 COPY --chown=10001:10001 . .
-RUN chown -R 10001:10001 /home/appuser /app
 
 USER 10001:10001
 
